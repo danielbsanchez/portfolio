@@ -34,9 +34,6 @@ async function init(){
   group.add(mesh);blocks.push({mesh,start,end,angle:Math.sin(i*1.7)*.7});
  }
  const core=new T.Mesh(new T.SphereGeometry(.34,64,48),orange);group.add(core);
- const ringMat=new T.LineBasicMaterial({color:0xff9955,transparent:true,opacity:.38});
- for(let i=0;i<3;i++){const pts=[];for(let j=0;j<=240;j++){const a=j/240*Math.PI*2;pts.push(new T.Vector3(Math.cos(a)*2.45,0,Math.sin(a)*2.45))}const ring=new T.Line(new T.BufferGeometry().setFromPoints(pts),ringMat);ring.rotation.x=i*Math.PI/3;ring.rotation.z=i*.35;group.add(ring)}
- const rings=group.children.filter(o=>o.isLine&&!o.isLineSegments);
  const control=stage.parentElement.querySelector('.clarity-control');
  const status=stage.parentElement.querySelector('.clarity-status');
  let manual=null,visible=true,raf=0,px=0,py=0,tx=0,ty=0,progress=0,last=0,elapsed=0,phase=-1;
@@ -50,7 +47,7 @@ async function init(){
   progress+=(target-progress)*Math.min(1,dt*12);px+=(tx-px)*dt*4;py+=(ty-py)*dt*4;
   const eased=progress*progress*(3-2*progress);updateStatus(progress);
   blocks.forEach(({mesh,start,end,angle},i)=>{const local=Math.max(0,Math.min(1,(eased-i*.009)/.775));const q=local*local*(3-2*local);mesh.position.lerpVectors(start,end,q);mesh.position.y+=Math.sin(elapsed*.65+i)*.075*(1-q);mesh.rotation.set(angle*(1-q),angle*.7*(1-q),angle*.4*(1-q));});
-  ringMat.opacity=.32*(1-eased)+.08; rings.forEach((ring,i)=>{ring.rotation.z=i*.35+elapsed*.035*(1-eased)});glow.intensity=8+eased*10;core.scale.setScalar(1+.1*Math.sin(elapsed*2)*(1-eased));
+  glow.intensity=8+eased*10;core.scale.setScalar(1+.1*Math.sin(elapsed*2)*(1-eased));
   group.rotation.y=.25+Math.sin(elapsed*.45)*.14*(1-eased)+eased*.42+px*.23;group.rotation.x=py*.13;
   renderer.render(scene,camera);raf=requestAnimationFrame(frame)
  }
