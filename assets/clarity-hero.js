@@ -8,8 +8,8 @@ async function init(){
  const scene=new T.Scene();
  const camera=new T.PerspectiveCamera(36,1,.1,100);
  camera.position.set(6,4.5,8.5);camera.lookAt(0,0,0);
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
- renderer.setClearColor(0,0);renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.35:1.8));
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:matchMedia('(pointer:coarse)').matches?'low-power':'high-performance'});
+ renderer.setClearColor(0,0);const mobile=matchMedia('(pointer:coarse)').matches;renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,mobile?1:2),mobile?2:3));renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
  renderer.domElement.setAttribute('aria-hidden','true');stage.append(renderer.domElement);
  scene.add(new T.HemisphereLight(0xc5d8ff,0x27201a,2.1));
@@ -17,10 +17,15 @@ async function init(){
  const rim=new T.DirectionalLight(0x789acb,2.8);rim.position.set(5,2,-5);scene.add(rim);
  const group=new T.Group();scene.add(group);
  const glow=new T.PointLight(0xff7938,12,7,2);group.add(glow);
- const geometry=new T.BoxGeometry(.78,.78,.78);
- const materials=[0x343b47,0x626b79,0x202631,0x9ca4af].map(color=>new T.MeshStandardMaterial({color,metalness:.58,roughness:.32}));
+ // Rounded edges catch light without changing the overall cube silhouette.
+ const geometry=new T.BoxGeometry(.78,.78,.78,8,8,8);
+ const pos=geometry.attributes.position;const half=.39,bevel=.025;
+ const v=new T.Vector3(),inner=new T.Vector3();
+ for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);inner.copy(v).clampScalar(-half+bevel,half-bevel);v.sub(inner).normalize().multiplyScalar(bevel).add(inner);pos.setXYZ(i,v.x,v.y,v.z)}
+ geometry.computeVertexNormals();
+ const materials=[0x343b47,0x626b79,0x202631,0x9ca4af].map(color=>new T.MeshStandardMaterial({color,metalness:.38,roughness:.28}));
  const orange=new T.MeshStandardMaterial({color:0xff9955,emissive:0xff6920,emissiveIntensity:.32,metalness:.2,roughness:.32});
- const edgeGeo=new T.EdgesGeometry(geometry),edgeMat=new T.LineBasicMaterial({color:0x9ba8bc,transparent:true,opacity:.23});
+ const edgeGeo=new T.EdgesGeometry(geometry),edgeMat=new T.LineBasicMaterial({color:0x9ba8bc,transparent:true,opacity:.10});
  const blocks=[];
  for(let y=0;y<3;y++)for(let x=0;x<3;x++)for(let z=0;z<3;z++){
   if(x===1&&y===1&&z===1)continue;
@@ -30,9 +35,9 @@ async function init(){
   const start=end.clone().multiplyScalar(1.6).add(new T.Vector3(Math.sin(i*2.4)*.48,Math.cos(i*1.7)*.42,Math.sin(i*1.2)*.4));
   group.add(mesh);blocks.push({mesh,start,end,angle:Math.sin(i*1.7)*.7});
  }
- const core=new T.Mesh(new T.SphereGeometry(.34,32,20),orange);group.add(core);
+ const core=new T.Mesh(new T.SphereGeometry(.34,64,48),orange);group.add(core);
  const ringMat=new T.LineBasicMaterial({color:0xff9955,transparent:true,opacity:.38});
- for(let i=0;i<3;i++){const pts=[];for(let j=0;j<=100;j++){const a=j/100*Math.PI*2;pts.push(new T.Vector3(Math.cos(a)*2.45,0,Math.sin(a)*2.45))}const ring=new T.Line(new T.BufferGeometry().setFromPoints(pts),ringMat);ring.rotation.x=i*Math.PI/3;ring.rotation.z=i*.35;group.add(ring)}
+ for(let i=0;i<3;i++){const pts=[];for(let j=0;j<=240;j++){const a=j/240*Math.PI*2;pts.push(new T.Vector3(Math.cos(a)*2.45,0,Math.sin(a)*2.45))}const ring=new T.Line(new T.BufferGeometry().setFromPoints(pts),ringMat);ring.rotation.x=i*Math.PI/3;ring.rotation.z=i*.35;group.add(ring)}
  const linksGeo=new T.BufferGeometry();
  const positions=new Float32Array(blocks.length*6);
  linksGeo.setAttribute('position',new T.BufferAttribute(positions,3));
@@ -45,7 +50,7 @@ async function init(){
  if(control){control.hidden=false;control.addEventListener('click',()=>{manual=manual===null?progress<.8:!manual;control.setAttribute('aria-pressed',String(manual));control.textContent=manual?'Desconstruir estrutura':'Organizar estrutura';wake()})}
  function updateStatus(p){const next=p<.25?0:p<.8?1:2;if(next!==phase){phase=next;stage.dataset.phase=String(next);if(status)status.textContent=['01 / Complexidade','02 / Conexões','03 / Clareza'][next]}}
  const hero=stage.closest('.hero');
- function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov= camera.aspect<1.15?40:36;camera.updateProjectionMatrix();renderer.render(scene,camera)}
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,mobile?1:2),mobile?2:3,Math.sqrt(3000000/(w*h))));renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov= camera.aspect<1.15?40:36;camera.updateProjectionMatrix();renderer.render(scene,camera)}
  function frame(t){raf=0;if(!visible||document.hidden)return;const dt=Math.min((t-last)/1000||.016,.05);last=t;
   elapsed+=dt;
   const rect=hero.getBoundingClientRect();const sticky=hero.querySelector('.hero-grid');const top=parseFloat(getComputedStyle(sticky).top)||0;const travel=Math.max(1,rect.height-sticky.offsetHeight);const target=Math.max(0,Math.min(1,(top-rect.top)/travel));
