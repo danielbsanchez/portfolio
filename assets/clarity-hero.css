@@ -19,3 +19,13 @@
 @media(max-width:900px){.clarity-hero .hero-grid{grid-template-columns:1fr;gap:24px}.clarity-hero .hero-board{width:100%;max-width:620px;margin:auto}.clarity-stage{aspect-ratio:1.5}}
 @media(max-width:620px){.clarity-hero{padding:44px 0 32px}.clarity-hero h1{font-size:clamp(40px,10vw,58px)}.clarity-hero .hero-grid{gap:24px}.clarity-stage{aspect-ratio:1.28}.clarity-hero .actions .btn{min-height:44px}.clarity-meta{font-size:9px}.clarity-hero .board-row{padding:10px 0}}
 @media(prefers-reduced-motion:reduce){.clarity-stage canvas,.clarity-fallback{transition:none}}
+
+.clarity-console{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 14px;border-bottom:1px solid #ffffff19}
+.clarity-status{font:11px/1.5 ui-monospace,monospace;color:var(--accent);letter-spacing:.06em}
+.clarity-control{font:600 12px/1.4 'Plus Jakarta Sans',sans-serif;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer}
+.clarity-control:hover,.clarity-control[aria-pressed=true]{border-color:var(--accent)}
+.clarity-control[hidden]{display:none}
+.clarity-stage[data-phase="2"]{background:radial-gradient(ellipse at 50% 48%,#ff99551c,transparent 65%)}
+.clarity-stage{transition:background .4s}
+@media(max-width:620px){.clarity-console{gap:8px}.clarity-control{font-size:11px;padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){.clarity-stage{transition:none}}
