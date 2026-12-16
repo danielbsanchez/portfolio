@@ -25,12 +25,10 @@ async function init(){
  geometry.computeVertexNormals();
  const materials=[0x343b47,0x626b79,0x202631,0x9ca4af].map(color=>new T.MeshStandardMaterial({color,metalness:.38,roughness:.28}));
  const orange=new T.MeshStandardMaterial({color:0xff9955,emissive:0xff6920,emissiveIntensity:.32,metalness:.2,roughness:.32});
- const edgeGeo=new T.EdgesGeometry(geometry),edgeMat=new T.LineBasicMaterial({color:0x9ba8bc,transparent:true,opacity:.10});
  const blocks=[];
  for(let y=0;y<3;y++)for(let x=0;x<3;x++)for(let z=0;z<3;z++){
   if(x===1&&y===1&&z===1)continue;
   const i=blocks.length,mesh=new T.Mesh(geometry,materials[(x+y*2+z)%4]);
-  mesh.add(new T.LineSegments(edgeGeo,edgeMat));
   const end=new T.Vector3((x-1)*1.02,(y-1)*1.02,(z-1)*1.02);
   const start=end.clone().multiplyScalar(1.6).add(new T.Vector3(Math.sin(i*2.4)*.48,Math.cos(i*1.7)*.42,Math.sin(i*1.2)*.4));
   group.add(mesh);blocks.push({mesh,start,end,angle:Math.sin(i*1.7)*.7});
@@ -38,11 +36,6 @@ async function init(){
  const core=new T.Mesh(new T.SphereGeometry(.34,64,48),orange);group.add(core);
  const ringMat=new T.LineBasicMaterial({color:0xff9955,transparent:true,opacity:.38});
  for(let i=0;i<3;i++){const pts=[];for(let j=0;j<=240;j++){const a=j/240*Math.PI*2;pts.push(new T.Vector3(Math.cos(a)*2.45,0,Math.sin(a)*2.45))}const ring=new T.Line(new T.BufferGeometry().setFromPoints(pts),ringMat);ring.rotation.x=i*Math.PI/3;ring.rotation.z=i*.35;group.add(ring)}
- const linksGeo=new T.BufferGeometry();
- const positions=new Float32Array(blocks.length*6);
- linksGeo.setAttribute('position',new T.BufferAttribute(positions,3));
- const linksMat=new T.LineBasicMaterial({color:0xff9955,transparent:true,opacity:.15});
- const links=new T.LineSegments(linksGeo,linksMat);links.frustumCulled=false;group.add(links);
  const rings=group.children.filter(o=>o.isLine&&!o.isLineSegments);
  const control=stage.parentElement.querySelector('.clarity-control');
  const status=stage.parentElement.querySelector('.clarity-status');
@@ -56,8 +49,8 @@ async function init(){
   const rect=hero.getBoundingClientRect();const sticky=hero.querySelector('.hero-grid');const top=parseFloat(getComputedStyle(sticky).top)||0;const travel=Math.max(1,rect.height-sticky.offsetHeight);const target=Math.max(0,Math.min(1,(top-rect.top)/travel));
   progress+=(target-progress)*Math.min(1,dt*12);px+=(tx-px)*dt*4;py+=(ty-py)*dt*4;
   const eased=progress*progress*(3-2*progress);updateStatus(progress);
-  blocks.forEach(({mesh,start,end,angle},i)=>{const local=Math.max(0,Math.min(1,(eased-i*.009)/.775));const q=local*local*(3-2*local);mesh.position.lerpVectors(start,end,q);mesh.position.y+=Math.sin(elapsed*.65+i)*.075*(1-q);mesh.rotation.set(angle*(1-q),angle*.7*(1-q),angle*.4*(1-q));positions.set([0,0,0,mesh.position.x,mesh.position.y,mesh.position.z],i*6)});
-  linksGeo.attributes.position.needsUpdate=true;linksMat.opacity=.08+Math.sin(eased*Math.PI)*.34;ringMat.opacity=.32*(1-eased)+.08; rings.forEach((ring,i)=>{ring.rotation.z=i*.35+elapsed*.035*(1-eased)});glow.intensity=8+eased*10;core.scale.setScalar(1+.1*Math.sin(elapsed*2)*(1-eased));
+  blocks.forEach(({mesh,start,end,angle},i)=>{const local=Math.max(0,Math.min(1,(eased-i*.009)/.775));const q=local*local*(3-2*local);mesh.position.lerpVectors(start,end,q);mesh.position.y+=Math.sin(elapsed*.65+i)*.075*(1-q);mesh.rotation.set(angle*(1-q),angle*.7*(1-q),angle*.4*(1-q));});
+  ringMat.opacity=.32*(1-eased)+.08; rings.forEach((ring,i)=>{ring.rotation.z=i*.35+elapsed*.035*(1-eased)});glow.intensity=8+eased*10;core.scale.setScalar(1+.1*Math.sin(elapsed*2)*(1-eased));
   group.rotation.y=.25+Math.sin(elapsed*.45)*.14*(1-eased)+eased*.42+px*.23;group.rotation.x=py*.13;
   renderer.render(scene,camera);raf=requestAnimationFrame(frame)
  }
