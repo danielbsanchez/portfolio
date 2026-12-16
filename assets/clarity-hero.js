@@ -7,7 +7,7 @@ async function init(){
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
  const scene=new T.Scene();
  const camera=new T.PerspectiveCamera(36,1,.1,100);
- camera.position.set(7,5.5,10);camera.lookAt(0,0,0);
+ camera.position.set(6,4.5,8.5);camera.lookAt(0,0,0);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
  renderer.setClearColor(0,0);renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.35:1.8));
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
@@ -45,15 +45,15 @@ async function init(){
  if(control){control.hidden=false;control.addEventListener('click',()=>{manual=manual===null?progress<.8:!manual;control.setAttribute('aria-pressed',String(manual));control.textContent=manual?'Desconstruir estrutura':'Organizar estrutura';wake()})}
  function updateStatus(p){const next=p<.25?0:p<.8?1:2;if(next!==phase){phase=next;stage.dataset.phase=String(next);if(status)status.textContent=['01 / Complexidade','02 / Conexões','03 / Clareza'][next]}}
  const hero=stage.closest('.hero');
- function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov= camera.aspect<1.15?44:36;camera.updateProjectionMatrix();renderer.render(scene,camera)}
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov= camera.aspect<1.15?40:36;camera.updateProjectionMatrix();renderer.render(scene,camera)}
  function frame(t){raf=0;if(!visible||document.hidden)return;const dt=Math.min((t-last)/1000||.016,.05);last=t;
   elapsed+=dt;
-  const rect=stage.getBoundingClientRect();const vh=window.innerHeight;const travel=Math.max(120,Math.min(vh*.52,rect.height*.7));const scroll=Math.max(0,Math.min(1,(vh*.48-rect.top)/travel));const target=manual===null?scroll:Number(manual);
-  progress+=(target-progress)*Math.min(1,dt*5);px+=(tx-px)*dt*4;py+=(ty-py)*dt*4;
+  const rect=hero.getBoundingClientRect();const sticky=hero.querySelector('.hero-grid');const top=parseFloat(getComputedStyle(sticky).top)||0;const travel=Math.max(1,rect.height-sticky.offsetHeight);const target=Math.max(0,Math.min(1,(top-rect.top)/travel));
+  progress+=(target-progress)*Math.min(1,dt*12);px+=(tx-px)*dt*4;py+=(ty-py)*dt*4;
   const eased=progress*progress*(3-2*progress);updateStatus(progress);
   blocks.forEach(({mesh,start,end,angle},i)=>{const local=Math.max(0,Math.min(1,(eased-i*.009)/.775));const q=local*local*(3-2*local);mesh.position.lerpVectors(start,end,q);mesh.position.y+=Math.sin(elapsed*.65+i)*.075*(1-q);mesh.rotation.set(angle*(1-q),angle*.7*(1-q),angle*.4*(1-q));positions.set([0,0,0,mesh.position.x,mesh.position.y,mesh.position.z],i*6)});
   linksGeo.attributes.position.needsUpdate=true;linksMat.opacity=.08+Math.sin(eased*Math.PI)*.34;ringMat.opacity=.32*(1-eased)+.08; rings.forEach((ring,i)=>{ring.rotation.z=i*.35+elapsed*.035*(1-eased)});glow.intensity=8+eased*10;core.scale.setScalar(1+.1*Math.sin(elapsed*2)*(1-eased));
-  group.rotation.y=elapsed*.12*(1-eased)+eased*.42+px*.23;group.rotation.x=py*.13;
+  group.rotation.y=.25+Math.sin(elapsed*.45)*.14*(1-eased)+eased*.42+px*.23;group.rotation.x=py*.13;
   renderer.render(scene,camera);raf=requestAnimationFrame(frame)
  }
  function wake(){if(!raf&&visible&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}}
