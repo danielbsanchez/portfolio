@@ -1,7 +1,7 @@
 // Optional WebGL enhancement. Static SVG remains available on failure.
 const stage=document.querySelector('.clarity-stage');
 if(stage && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData){
-  init().catch(()=>{stage.classList.remove('ready');if(control)control.hidden=true});
+  init().catch(()=>{stage.classList.remove('ready');const button=stage.parentElement.querySelector('.clarity-control');if(button)button.hidden=true});
 }
 async function init(){
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
@@ -41,14 +41,14 @@ async function init(){
  const rings=group.children.filter(o=>o.isLine&&!o.isLineSegments);
  const control=stage.parentElement.querySelector('.clarity-control');
  const status=stage.parentElement.querySelector('.clarity-status');
- let manual=false,visible=true,raf=0,px=0,py=0,tx=0,ty=0,progress=0,last=0,elapsed=0,phase=-1;
- if(control){control.hidden=false;control.addEventListener('click',()=>{manual=!manual;control.setAttribute('aria-pressed',String(manual));control.textContent=manual?'Desconstruir estrutura':'Organizar estrutura';wake()})}
+ let manual=null,visible=true,raf=0,px=0,py=0,tx=0,ty=0,progress=0,last=0,elapsed=0,phase=-1;
+ if(control){control.hidden=false;control.addEventListener('click',()=>{manual=manual===null?progress<.8:!manual;control.setAttribute('aria-pressed',String(manual));control.textContent=manual?'Desconstruir estrutura':'Organizar estrutura';wake()})}
  function updateStatus(p){const next=p<.25?0:p<.8?1:2;if(next!==phase){phase=next;stage.dataset.phase=String(next);if(status)status.textContent=['01 / Complexidade','02 / Conexões','03 / Clareza'][next]}}
  const hero=stage.closest('.hero');
  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov= camera.aspect<1.15?44:36;camera.updateProjectionMatrix();renderer.render(scene,camera)}
  function frame(t){raf=0;if(!visible||document.hidden)return;const dt=Math.min((t-last)/1000||.016,.05);last=t;
   elapsed+=dt;
-  const rect=stage.getBoundingClientRect();const vh=window.innerHeight;const travel=Math.max(120,Math.min(vh*.52,rect.height*.7));const scroll=Math.max(0,Math.min(1,(vh*.48-rect.top)/travel));const target=manual?1:scroll;
+  const rect=stage.getBoundingClientRect();const vh=window.innerHeight;const travel=Math.max(120,Math.min(vh*.52,rect.height*.7));const scroll=Math.max(0,Math.min(1,(vh*.48-rect.top)/travel));const target=manual===null?scroll:Number(manual);
   progress+=(target-progress)*Math.min(1,dt*5);px+=(tx-px)*dt*4;py+=(ty-py)*dt*4;
   const eased=progress*progress*(3-2*progress);updateStatus(progress);
   blocks.forEach(({mesh,start,end,angle},i)=>{const local=Math.max(0,Math.min(1,(eased-i*.009)/.775));const q=local*local*(3-2*local);mesh.position.lerpVectors(start,end,q);mesh.position.y+=Math.sin(elapsed*.65+i)*.075*(1-q);mesh.rotation.set(angle*(1-q),angle*.7*(1-q),angle*.4*(1-q));positions.set([0,0,0,mesh.position.x,mesh.position.y,mesh.position.z],i*6)});
