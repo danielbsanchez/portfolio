@@ -4,7 +4,7 @@ if(stage && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigato
   init().catch(()=>{stage.classList.remove('ready');const button=stage.parentElement.querySelector('.clarity-control');if(button)button.hidden=true});
 }
 async function init(){
- const T=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+ const T=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
  const scene=new T.Scene();
  const camera=new T.PerspectiveCamera(36,1,.1,100);
  camera.position.set(6,4.5,8.5);camera.lookAt(0,0,0);
