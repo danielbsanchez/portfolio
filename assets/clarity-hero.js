@@ -39,25 +39,28 @@ async function init(){
  let manual=null,visible=true,raf=0,px=0,py=0,tx=0,ty=0,progress=0,last=0,elapsed=0,phase=-1;
  if(control){control.hidden=false;control.addEventListener('click',()=>{manual=manual===null?progress<.8:!manual;control.setAttribute('aria-pressed',String(manual));control.textContent=manual?'Desconstruir estrutura':'Organizar estrutura';wake()})}
  function updateStatus(p){const next=p<.25?0:p<.8?1:2;if(next!==phase){phase=next;stage.dataset.phase=String(next);if(status)status.textContent=['01 / Complexidade','02 / Conexões','03 / Clareza'][next]}}
- const hero=stage.closest('.hero');
- function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,mobile?1:2),mobile?2:3,Math.sqrt(3000000/(w*h))));renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov= camera.aspect<1.15?40:36;camera.updateProjectionMatrix();renderer.render(scene,camera)}
- function frame(t){raf=0;if(!visible||document.hidden)return;const dt=Math.min((t-last)/1000||.016,.05);last=t;
+ const hero=stage.closest('.hero'),sticky=hero.querySelector('.hero-grid');
+ let target=0,dirty=true,lastRender=0,slowFrames=0,interval=mobile?33:16,settleUntil=0;let w0=0,h0=0;
+ function measure(){const rect=hero.getBoundingClientRect(),top=parseFloat(getComputedStyle(sticky).top)||0,travel=Math.max(1,rect.height-sticky.offsetHeight);target=Math.max(0,Math.min(1,(top-rect.top)/travel));dirty=true;settleUntil=performance.now()+650;wake()}
+ addEventListener('scroll',()=>{if(visible){dirty=true;settleUntil=performance.now()+650;wake()}},{passive:true});
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;if(w===w0&&h===h0)return;w0=w;h0=h;renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,mobile?1:2),mobile?2:3,Math.sqrt(3000000/(w*h))));renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov= camera.aspect<1.15?40:36;camera.updateProjectionMatrix();measure()}
+ function frame(t){raf=0;if(!visible||document.hidden)return;if(t-lastRender<interval-2){raf=requestAnimationFrame(frame);return}const dt=Math.min((t-last)/1000||.016,.12);last=t;lastRender=t;
   elapsed+=dt;
-  const rect=hero.getBoundingClientRect();const sticky=hero.querySelector('.hero-grid');const top=parseFloat(getComputedStyle(sticky).top)||0;const travel=Math.max(1,rect.height-sticky.offsetHeight);const target=Math.max(0,Math.min(1,(top-rect.top)/travel));
+  if(dirty){const rect=hero.getBoundingClientRect(),top=parseFloat(getComputedStyle(sticky).top)||0;target=Math.max(0,Math.min(1,(top-rect.top)/Math.max(1,rect.height-sticky.offsetHeight)));dirty=false}
   progress+=(target-progress)*Math.min(1,dt*12);px+=(tx-px)*dt*4;py+=(ty-py)*dt*4;
   const eased=progress*progress*(3-2*progress);updateStatus(progress);
   blocks.forEach(({mesh,start,end,angle},i)=>{const local=Math.max(0,Math.min(1,(eased-i*.009)/.775));const q=local*local*(3-2*local);mesh.position.lerpVectors(start,end,q);mesh.position.y+=Math.sin(elapsed*.65+i)*.075*(1-q);mesh.rotation.set(angle*(1-q),angle*.7*(1-q),angle*.4*(1-q));});
   glow.intensity=8+eased*10;core.scale.setScalar(1+.1*Math.sin(elapsed*2)*(1-eased));
   group.rotation.y=.25+Math.sin(elapsed*.45)*.14*(1-eased)+eased*.42+px*.23;group.rotation.x=py*.13;
-  renderer.render(scene,camera);raf=requestAnimationFrame(frame)
+  const begin=performance.now();renderer.render(scene,camera);const cost=performance.now()-begin;if(cost>24)slowFrames++;else slowFrames=Math.max(0,slowFrames-1);if(slowFrames>=3)interval=Math.min(100,Math.max(interval,Math.ceil(cost*1.5)));if(t<settleUntil||Math.abs(target-progress)>.002||Math.abs(tx-px)+Math.abs(ty-py)>.01||!mobile){raf=requestAnimationFrame(frame)}else{raf=0}
  }
  function wake(){if(!raf&&visible&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}}
  function sleep(){cancelAnimationFrame(raf);raf=0}
  if(matchMedia('(pointer:fine)').matches){hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*2-1;ty=(e.clientY-r.top)/r.height*2-1},{passive:true});hero.addEventListener('pointerleave',()=>{tx=ty=0})}
  new ResizeObserver(resize).observe(stage);
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;visible?wake():sleep()},{rootMargin:'50px'}).observe(stage);
+ new IntersectionObserver(([e])=>{visible=e.isIntersecting;visible?measure():sleep()},{rootMargin:'50px'}).observe(stage);
  document.addEventListener('visibilitychange',()=>document.hidden?sleep():wake());
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();sleep();stage.classList.remove('ready')});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{resize();stage.classList.add('ready');if(control)control.hidden=false;wake()});
- resize();stage.classList.add('ready');wake();
+ resize();measure();stage.classList.add('ready');wake();
 }
